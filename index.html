@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>🌟 Microblog+ Page</title>
+  <style>
+    :root {
+      --bg: #f0f4f8;
+      --primary: #6366f1;
+      --card: #ffffff;
+      --accent: #e5e7eb;
+      --text: #1f2937;
+    }
+
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    header {
+      width: 100%;
+      background: linear-gradient(90deg, #6366f1, #8b5cf6);
+      color: white;
+      text-align: center;
+      padding: 20px 0;
+      font-size: 2rem;
+      font-weight: bold;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+    }
+
+    .container {
+      max-width: 600px;
+      width: 100%;
+      padding: 20px;
+    }
+
+    form {
+      background: var(--card);
+      padding: 20px;
+      border-radius: 12px;
+      box-shadow: 0 6px 12px rgba(0,0,0,0.05);
+      margin-bottom: 30px;
+    }
+
+    input, textarea {
+      width: 100%;
+      padding: 12px;
+      margin-bottom: 10px;
+      font-size: 1rem;
+      border: 1px solid var(--accent);
+      border-radius: 6px;
+    }
+
+    button {
+      background: var(--primary);
+      color: white;
+      border: none;
+      padding: 12px;
+      font-size: 1rem;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background 0.3s ease;
+      width: 100%;
+    }
+
+    button:hover {
+      background: #4f46e5;
+    }
+
+    .feed {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .post {
+      background: var(--card);
+      border-radius: 12px;
+      padding: 15px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+      display: flex;
+      gap: 15px;
+    }
+
+    .avatar {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background-size: cover;
+      background-position: center;
+      background-color: #ddd;
+      flex-shrink: 0;
+    }
+
+    .post-body {
+      flex: 1;
+    }
+
+    .post-text {
+      margin: 0;
+      font-size: 1rem;
+      line-height: 1.4;
+    }
+
+    .post-img {
+      max-width: 100%;
+      border-radius: 8px;
+      margin-top: 10px;
+    }
+
+    .meta {
+      font-size: 0.8rem;
+      color: #666;
+      margin-top: 6px;
+    }
+
+    .like-btn {
+      margin-top: 10px;
+      display: inline-flex;
+      align-items: center;
+      background: #f3f4f6;
+      border: none;
+      border-radius: 20px;
+      padding: 5px 10px;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+
+    .like-btn span {
+      margin-left: 6px;
+      color: #ef4444;
+    }
+
+    @media (max-width: 600px) {
+      .container {
+        padding: 15px;
+      }
+      .post {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<header>🌟 Microblog+</header>
+
+<div class="container">
+  <form id="postForm">
+    <input type="text" id="username" placeholder="Your name (optional)" />
+    <input type="url" id="avatarUrl" placeholder="Avatar image URL (optional)" />
+    <textarea id="postText" rows="3" placeholder="What's on your mind?" required></textarea>
+    <input type="url" id="imageUrl" placeholder="Post image URL (optional)" />
+    <button type="submit">Post</button>
+  </form>
+
+  <div class="feed" id="feed"></div>
+</div>
+
+<script>
+  const form = document.getElementById("postForm");
+  const postText = document.getElementById("postText");
+  const imageUrl = document.getElementById("imageUrl");
+  const avatarUrl = document.getElementById("avatarUrl");
+  const username = document.getElementById("username");
+  const feed = document.getElementById("feed");
+
+  let posts = JSON.parse(localStorage.getItem("microblogPosts")) || [];
+
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const post = {
+      name: username.value || "Anonymous",
+      avatar: avatarUrl.value || "https://ui-avatars.com/api/?background=6366f1&color=fff&name=" + (username.value || "User"),
+      text: postText.value.trim(),
+      image: imageUrl.value.trim(),
+      time: new Date().toLocaleString(),
+      likes: 0
+    };
+
+    if (!post.text) return;
+
+    posts.unshift(post);
+    savePosts();
+    form.reset();
+    renderPosts();
+  });
+
+  function savePosts() {
+    localStorage.setItem("microblogPosts", JSON.stringify(posts));
+  }
+
+  function renderPosts() {
+    feed.innerHTML = "";
+    posts.forEach((post, index) => {
+      const div = document.createElement("div");
+      div.className = "post";
+      div.innerHTML = `
+        <div class="avatar" style="background-image: url('${post.avatar}')"></div>
+        <div class="post-body">
+          <strong>${post.name}</strong>
+          <p class="post-text">${escapeHTML(post.text)}</p>
+          ${post.image ? '<img src="${post.image}" class="post-img" alt="Post Image" />' : ""}
+          <div class="meta">${post.time}</div>
+          <button class="like-btn" onclick="likePost(${index})">❤ Like <span>${post.likes}</span></button>
+        </div>
+      `;
+      feed.appendChild(div);
+    });
+  }
+
+  function likePost(index) {
+    posts[index].likes++;
+    savePosts();
+    renderPosts();
+  }
+
+  function escapeHTML(str) {
+    return str.replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  }
+
+  // Initial render
+  renderPosts();
+</script>
+
+</body>
+</html>
